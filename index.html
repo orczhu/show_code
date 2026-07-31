@@ -263,6 +263,7 @@ function showCode(company, filename, entry) {
   breadcrumb.innerHTML = `<span>${company}</span> / ${label(filename)}`;
   questionTitle.textContent = label(filename).replace(/\b\w/g, c => c.toUpperCase());
   langLabel.textContent = lang;
+  codeDisplay.removeAttribute("data-highlighted");
   codeDisplay.className = `language-${lang}`;
   codeDisplay.textContent = entry.code;
   hljs.highlightElement(codeDisplay);
