@@ -6,6 +6,7 @@
   <title>My Coding Solutions</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="data.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -102,6 +103,30 @@
       font-size: 15px;
     }
 
+    #desc-block {
+      margin-bottom: 20px;
+      padding: 16px 20px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #c9d1d9;
+    }
+    #desc-block h2 { font-size: 15px; color: #e6edf3; margin: 12px 0 6px; }
+    #desc-block p  { margin: 6px 0; }
+    #desc-block pre {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 13px;
+      margin: 8px 0;
+    }
+    #desc-block code { font-family: "SFMono-Regular", Consolas, monospace; font-size: 13px; }
+    #desc-block pre code { background: none; padding: 0; }
+
     .code-block-wrapper {
       border-radius: 8px;
       overflow: hidden;
@@ -156,6 +181,7 @@
   <div id="content">
     <div id="placeholder">Click a company to explore solutions</div>
     <div id="code-view" style="display:none;">
+      <div id="desc-block" style="display:none;"></div>
       <div class="code-block-wrapper">
         <div class="code-header">
           <span id="lang-label"></span>
@@ -188,6 +214,7 @@ const breadcrumb    = document.getElementById("breadcrumb");
 const questionTitle = document.getElementById("question-title");
 const placeholder   = document.getElementById("placeholder");
 const codeView      = document.getElementById("code-view");
+const descBlock     = document.getElementById("desc-block");
 const codeDisplay   = document.getElementById("code-display");
 const langLabel     = document.getElementById("lang-label");
 const copyBtn       = document.getElementById("copy-btn");
@@ -201,7 +228,7 @@ Object.entries(window.SOLUTIONS).forEach(([company, files]) => {
   const qList = document.createElement("div");
   qList.className = "question-list";
 
-  Object.entries(files).forEach(([filename, code]) => {
+  Object.entries(files).forEach(([filename, entry]) => {
     const qBtn = document.createElement("button");
     qBtn.className = "question-btn";
     qBtn.textContent = label(filename);
@@ -209,7 +236,7 @@ Object.entries(window.SOLUTIONS).forEach(([company, files]) => {
     qBtn.addEventListener("click", () => {
       document.querySelectorAll(".question-btn.active").forEach(b => b.classList.remove("active"));
       qBtn.classList.add("active");
-      showCode(company, filename, code);
+      showCode(company, filename, entry);
     });
 
     qList.appendChild(qBtn);
@@ -231,15 +258,23 @@ Object.entries(window.SOLUTIONS).forEach(([company, files]) => {
   companyList.appendChild(qList);
 });
 
-function showCode(company, filename, code) {
+function showCode(company, filename, entry) {
   const lang = extToLang(filename);
   breadcrumb.innerHTML = `<span>${company}</span> / ${label(filename)}`;
   questionTitle.textContent = label(filename).replace(/\b\w/g, c => c.toUpperCase());
   langLabel.textContent = lang;
   codeDisplay.className = `language-${lang}`;
-  codeDisplay.textContent = code;
+  codeDisplay.textContent = entry.code;
   hljs.highlightElement(codeDisplay);
-  currentCode = code;
+  currentCode = entry.code;
+
+  if (entry.desc) {
+    descBlock.innerHTML = marked.parse(entry.desc);
+    descBlock.style.display = "block";
+  } else {
+    descBlock.style.display = "none";
+  }
+
   placeholder.style.display = "none";
   codeView.style.display = "block";
 }
