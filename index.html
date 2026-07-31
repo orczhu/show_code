@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Coding Solutions</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="data.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #sidebar {
+      width: 220px;
+      flex-shrink: 0;
+      background: #161b22;
+      border-right: 1px solid #30363d;
+      overflow-y: auto;
+      padding: 16px 0;
+    }
+
+    #sidebar h2 {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #8b949e;
+      padding: 0 16px 12px;
+    }
+
+    .company-btn {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      background: none;
+      border: none;
+      color: #c9d1d9;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 16px;
+      cursor: pointer;
+      text-align: left;
+      transition: background .15s;
+    }
+    .company-btn:hover { background: #21262d; }
+    .company-btn.active { color: #58a6ff; }
+    .company-btn .arrow {
+      margin-left: auto;
+      font-size: 10px;
+      transition: transform .2s;
+      color: #8b949e;
+    }
+    .company-btn.open .arrow { transform: rotate(90deg); }
+
+    .question-list { display: none; flex-direction: column; }
+    .question-list.open { display: flex; }
+
+    .question-btn {
+      background: none;
+      border: none;
+      color: #8b949e;
+      font-size: 13px;
+      padding: 6px 16px 6px 32px;
+      cursor: pointer;
+      text-align: left;
+      transition: color .15s, background .15s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .question-btn:hover { color: #c9d1d9; background: #21262d; }
+    .question-btn.active { color: #58a6ff; background: #21262d; }
+
+    #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    #header {
+      padding: 20px 32px 16px;
+      border-bottom: 1px solid #30363d;
+      background: #161b22;
+    }
+    #breadcrumb { font-size: 12px; color: #8b949e; margin-bottom: 6px; }
+    #breadcrumb span { color: #58a6ff; }
+    #question-title { font-size: 20px; font-weight: 700; }
+
+    #content { flex: 1; overflow-y: auto; padding: 24px 32px; }
+
+    #placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #484f58;
+      font-size: 15px;
+    }
+
+    .code-block-wrapper {
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #30363d;
+    }
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #21262d;
+      padding: 8px 16px;
+      font-size: 12px;
+      color: #8b949e;
+    }
+    .copy-btn {
+      background: none;
+      border: 1px solid #30363d;
+      color: #8b949e;
+      border-radius: 4px;
+      padding: 3px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .copy-btn:hover { background: #30363d; color: #c9d1d9; }
+    .copy-btn.copied { color: #3fb950; border-color: #3fb950; }
+
+    pre { margin: 0; }
+    pre code.hljs {
+      font-size: 13.5px;
+      line-height: 1.65;
+      padding: 20px;
+      background: #0d1117;
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<nav id="sidebar">
+  <h2>Companies</h2>
+  <div id="company-list"></div>
+</nav>
+
+<div id="main">
+  <div id="header">
+    <div id="breadcrumb">Select a company &amp; file</div>
+    <div id="question-title">My Coding Solutions</div>
+  </div>
+  <div id="content">
+    <div id="placeholder">Click a company to explore solutions</div>
+    <div id="code-view" style="display:none;">
+      <div class="code-block-wrapper">
+        <div class="code-header">
+          <span id="lang-label"></span>
+          <button class="copy-btn" id="copy-btn">Copy</button>
+        </div>
+        <pre><code id="code-display"></code></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const LANG_MAP = {
+  py: "python", js: "javascript", ts: "typescript",
+  java: "java", cpp: "cpp", c: "c", go: "go",
+  rs: "rust", rb: "ruby", sh: "bash", md: "markdown",
+};
+
+function extToLang(filename) {
+  const ext = filename.split(".").pop().toLowerCase();
+  return LANG_MAP[ext] || ext;
+}
+
+function label(name) {
+  return name.replace(/\.[^.]+$/, "").replace(/[_-]/g, " ");
+}
+
+const companyList   = document.getElementById("company-list");
+const breadcrumb    = document.getElementById("breadcrumb");
+const questionTitle = document.getElementById("question-title");
+const placeholder   = document.getElementById("placeholder");
+const codeView      = document.getElementById("code-view");
+const codeDisplay   = document.getElementById("code-display");
+const langLabel     = document.getElementById("lang-label");
+const copyBtn       = document.getElementById("copy-btn");
+let currentCode = "";
+
+Object.entries(window.SOLUTIONS).forEach(([company, files]) => {
+  const companyBtn = document.createElement("button");
+  companyBtn.className = "company-btn";
+  companyBtn.innerHTML = `${company} <span class="arrow">&#9654;</span>`;
+
+  const qList = document.createElement("div");
+  qList.className = "question-list";
+
+  Object.entries(files).forEach(([filename, code]) => {
+    const qBtn = document.createElement("button");
+    qBtn.className = "question-btn";
+    qBtn.textContent = label(filename);
+
+    qBtn.addEventListener("click", () => {
+      document.querySelectorAll(".question-btn.active").forEach(b => b.classList.remove("active"));
+      qBtn.classList.add("active");
+      showCode(company, filename, code);
+    });
+
+    qList.appendChild(qBtn);
+  });
+
+  companyBtn.addEventListener("click", () => {
+    const isOpen = qList.classList.contains("open");
+    document.querySelectorAll(".question-list.open").forEach(l => l.classList.remove("open"));
+    document.querySelectorAll(".company-btn.open, .company-btn.active").forEach(b => {
+      b.classList.remove("open", "active");
+    });
+    if (!isOpen) {
+      qList.classList.add("open");
+      companyBtn.classList.add("open", "active");
+    }
+  });
+
+  companyList.appendChild(companyBtn);
+  companyList.appendChild(qList);
+});
+
+function showCode(company, filename, code) {
+  const lang = extToLang(filename);
+  breadcrumb.innerHTML = `<span>${company}</span> / ${label(filename)}`;
+  questionTitle.textContent = label(filename).replace(/\b\w/g, c => c.toUpperCase());
+  langLabel.textContent = lang;
+  codeDisplay.className = `language-${lang}`;
+  codeDisplay.textContent = code;
+  hljs.highlightElement(codeDisplay);
+  currentCode = code;
+  placeholder.style.display = "none";
+  codeView.style.display = "block";
+}
+
+copyBtn.addEventListener("click", () => {
+  if (!currentCode) return;
+  navigator.clipboard.writeText(currentCode).then(() => {
+    copyBtn.textContent = "Copied!";
+    copyBtn.classList.add("copied");
+    setTimeout(() => { copyBtn.textContent = "Copy"; copyBtn.classList.remove("copied"); }, 1500);
+  });
+});
+</script>
+</body>
+</html>
